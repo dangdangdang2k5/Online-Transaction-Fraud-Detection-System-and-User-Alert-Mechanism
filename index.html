@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Phát Hiện Gian Lận (Real-time)</title>
+    <!-- Use Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- SweetAlert2 cho Popup đẹp -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: pink;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h2 {
+            font-weight: 600;
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        button {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.4);
+            margin-top: 1rem;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.5);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .quick-tests {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 1.5rem;
+        }
+
+        .quick-tests button {
+            margin-top: 0;
+            padding: 0.5rem;
+            font-size: 0.875rem;
+            border-radius: 8px;
+        }
+
+        .btn-safe {
+            background: var(--success);
+        }
+
+        .btn-safe:hover {
+            background: #059669;
+        }
+
+        .btn-otp {
+            background: var(--warning);
+        }
+
+        .btn-otp:hover {
+            background: #d97706;
+        }
+
+        .btn-block {
+            background: var(--danger);
+        }
+
+        .btn-block:hover {
+            background: #dc2626;
+        }
+
+        /* Dashboard Styles */
+        .dashboard {
+            grid-column: 1 / -1;
+            margin-top: 2rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 600px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .stat-card {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 1.5rem;
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid var(--glass-border);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 0.5rem 0;
+        }
+
+        .text-success {
+            color: var(--success);
+        }
+
+        .text-warning {
+            color: var(--warning);
+        }
+
+        .text-danger {
+            color: var(--danger);
+        }
+
+        .text-primary {
+            color: var(--primary);
+        }
+
+        /* Table Styles */
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th,
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--glass-border);
+            white-space: nowrap;
+        }
+
+        th {
+            font-weight: 600;
+            color: var(--text-muted);
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        tbody tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-safe {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .badge-otp {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+            border: 1px solid var(--warning);
+        }
+
+        .badge-block {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>Hệ Thống Phát Hiện Gian Lận Real-time</h1>
+        <p style="color: var(--text-muted); margin-top: 0.5rem;">Sử dụng Event-Driven Architecture với Kafka &
+            Server-Sent Events</p>
+    </div>
+
+    <div class="container">
+        <!-- Form Panel -->
+        <div class="glass-panel" style="grid-column: 1 / -1; max-width: 600px; margin: 0 auto; width: 100%;">
+            <h2>Tạo Giao Dịch Mới</h2>
+
+            <label>Mẫu Test Nhanh (Quick Tests):</label>
+            <div class="quick-tests">
+                <button type="button" class="btn-safe" onclick="fillTest('safe')">An Toàn</button>
+                <button type="button" class="btn-otp" onclick="fillTest('otp')">Medium (OTP)</button>
+                <button type="button" class="btn-block" onclick="fillTest('block')">High (Chặn)</button>
+            </div>
+
+            <form id="transactionForm">
+                <div class="form-group">
+                    <label for="userId">Mã Người Dùng (userId)</label>
+                    <input type="text" id="userId" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="amount">Số Tiền (VND)</label>
+                    <input type="number" id="amount" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="timestamp">Thời Gian (Timestamp)</label>
+                    <input type="datetime-local" id="timestamp" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="ipAddress">Địa Chỉ IP (ipAddress)</label>
+                    <input type="text" id="ipAddress" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="deviceId">Thiết Bị (deviceId)</label>
+                    <input type="text" id="deviceId" required>
+                </div>
+
+                <button type="submit" id="submitBtn">Phân Tích Giao Dịch</button>
+            </form>
+        </div>
+
+        <!-- Dashboard Panel -->
+        <div class="glass-panel dashboard">
+            <h2>Admin Dashboard - Trạng Thái Real-time</h2>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div style="color: var(--text-muted)">TỔNG GIAO DỊCH</div>
+                    <div class="stat-value text-primary" id="stat-total">0</div>
+                </div>
+                <div class="stat-card">
+                    <div style="color: var(--text-muted)">AN TOÀN</div>
+                    <div class="stat-value text-success" id="stat-safe">0</div>
+                </div>
+                <div class="stat-card">
+                    <div style="color: var(--text-muted)">CẦN XÁC THỰC OTP</div>
+                    <div class="stat-value text-warning" id="stat-otp">0</div>
+                </div>
+                <div class="stat-card">
+                    <div style="color: var(--text-muted)">BỊ CHẶN</div>
+                    <div class="stat-value text-danger" id="stat-block">0</div>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mã GD</th>
+                            <th>Thời Gian</th>
+                            <th>Người Dùng</th>
+                            <th>Số Tiền</th>
+                            <th>Điểm RR</th>
+                            <th>Trạng Thái</th>
+                            <th>Thiết Bị / IP</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <!-- Dữ liệu sẽ được render bằng JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let stats = { total: 0, safe: 0, otp: 0, block: 0 };
+
+        // Set default timestamp to current time (10:00 AM equivalent logic based on test requirement)
+        function getFormattedDate(hour, min) {
+            const d = new Date();
+            d.setHours(hour, min, 0);
+            d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+            return d.toISOString().slice(0, 16);
+        }
+
+        function fillTest(type) {
+            if (type === 'safe') {
+                document.getElementById('userId').value = 'USER_001';
+                document.getElementById('amount').value = 500000;
+                document.getElementById('timestamp').value = getFormattedDate(10, 0);
+                document.getElementById('ipAddress').value = '192.168.1.1';
+                document.getElementById('deviceId').value = 'iPhone13';
+            } else if (type === 'otp') {
+                document.getElementById('userId').value = 'USER_002';
+                document.getElementById('amount').value = 5000000;
+                document.getElementById('timestamp').value = getFormattedDate(11, 0);
+                document.getElementById('ipAddress').value = '10.0.0.99';
+                document.getElementById('deviceId').value = 'iPhone13';
+            } else if (type === 'block') {
+                document.getElementById('userId').value = 'RUSH_001'; // Đặc biệt để kích hoạt luật liên tục
+                document.getElementById('amount').value = 10000000;
+                document.getElementById('timestamp').value = getFormattedDate(2, 0);
+                document.getElementById('ipAddress').value = '1.1.1.1';
+                document.getElementById('deviceId').value = 'HackerDevice';
+            }
+        }
+
+        // Default init
+        fillTest('safe');
+
+        // Cập nhật DOM
+        function updateDashboardStat() {
+            document.getElementById('stat-total').textContent = stats.total;
+            document.getElementById('stat-safe').textContent = stats.safe;
+            document.getElementById('stat-otp').textContent = stats.otp;
+            document.getElementById('stat-block').textContent = stats.block;
+        }
+
+        function addRowToTable(tx) {
+            const tbody = document.getElementById('historyTableBody');
+            const tr = document.createElement('tr');
+
+            let badgeClass = '';
+            let statusText = '';
+            if (tx.action === 'Cho phép') {
+                badgeClass = 'badge-safe'; statusText = 'AN TOÀN';
+            } else if (tx.action === 'Xác thực OTP') {
+                badgeClass = 'badge-otp'; statusText = 'OTP_REQUIRED';
+            } else {
+                badgeClass = 'badge-block'; statusText = 'CHẶN (BLOCKED)';
+            }
+
+            const dateStr = new Date(tx.timestamp).toLocaleString('vi-VN');
+            const amountStr = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(tx.amount);
+
+            tr.innerHTML = `
+            <td style="font-family: monospace">${tx.transactionId}</td>
+            <td>${dateStr}</td>
+            <td><strong>${tx.userId}</strong></td>
+            <td>${amountStr}</td>
+            <td><strong>${tx.score}</strong></td>
+            <td><span class="badge ${badgeClass}">${statusText}</span></td>
+            <td style="font-size: 0.85rem; color: var(--text-muted)">${tx.deviceId} <br> ${tx.ipAddress}</td>
+        `;
+
+            // Chèn vào đầu bảng
+            tbody.insertBefore(tr, tbody.firstChild);
+        }
+
+        function processIncomingResult(tx) {
+            stats.total++;
+            if (tx.action === 'Cho phép') {
+                stats.safe++;
+                Swal.fire({
+                    icon: 'success',
+                    title: '✅ Giao dịch an toàn',
+                    text: 'ĐÃ DUYỆT (Risk Score: ' + tx.score + ')',
+                    confirmButtonColor: 'var(--success)'
+                });
+            } else if (tx.action === 'Xác thực OTP') {
+                stats.otp++;
+                Swal.fire({
+                    icon: 'warning',
+                    title: '⚠️ Cần xác thực OTP',
+                    text: 'Hệ thống yêu cầu xác thực. (Risk Score: ' + tx.score + ')',
+                    confirmButtonColor: 'var(--warning)'
+                });
+            } else {
+                stats.block++;
+                Swal.fire({
+                    icon: 'error',
+                    title: '🚫 GIAO DỊCH BỊ CHẶN',
+                    text: 'Nghi ngờ gian lận! (Risk Score: ' + tx.score + ')',
+                    confirmButtonColor: 'var(--danger)'
+                });
+            }
+            updateDashboardStat();
+            addRowToTable(tx);
+        }
+
+        // Load lịch sử lúc mới vào trang
+        async function loadHistory() {
+            try {
+                const res = await fetch('/api/v1/history');
+                const data = await res.json();
+                // Xử lý ngược mảng để thằng cũ render trước, thằng mới lên đầu
+                [...data].reverse().forEach(tx => {
+                    stats.total++;
+                    if (tx.action === 'Cho phép') stats.safe++;
+                    else if (tx.action === 'Xác thực OTP') stats.otp++;
+                    else stats.block++;
+                    addRowToTable(tx);
+                });
+                updateDashboardStat();
+            } catch (e) { console.error("Could not load history", e); }
+        }
+
+        // Thiết lập SSE (Server-Sent Events)
+        const evtSource = new EventSource('/api/v1/stream');
+        evtSource.onmessage = function (event) {
+            const tx = JSON.parse(event.data);
+            console.log("Nhận kết quả Real-time:", tx);
+            processIncomingResult(tx);
+        };
+
+        // Form submit
+        document.getElementById('transactionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Block button to prevent spam
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Đang gửi...';
+
+            const payload = {
+                userId: document.getElementById('userId').value,
+                amount: parseFloat(document.getElementById('amount').value),
+                timestamp: document.getElementById('timestamp').value,
+                ipAddress: document.getElementById('ipAddress').value,
+                deviceId: document.getElementById('deviceId').value
+            };
+
+            try {
+                await fetch('/api/v1/transactions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                // Không cần làm gì thêm vì SSE sẽ tự động nhận kết quả và pop-up
+            } catch (error) {
+                console.error('Error:', error);
+                Swal.fire({ icon: 'error', title: 'Lỗi kết nối máy chủ' });
+            } finally {
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.textContent = 'Phân Tích Giao Dịch';
+                }, 1000);
+            }
+        });
+
+        // Run on init
+        loadHistory();
+    </script>
+
+</body>
+
+</html>
